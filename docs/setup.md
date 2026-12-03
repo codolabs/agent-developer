@@ -69,7 +69,9 @@ Base:
 
 ```sh
 sudo apt-get update && sudo apt-get install -y git tmux curl ca-certificates gh
-gh auth login            # device-code flow, no browser needed on the machine; the account must reach every repo you clone
+gh auth login            # as a separate bot account, not yours (docs/issue-agent.md: else no notifications);
+                         # device-code flow, no browser needed; the account must reach every repo you clone
+git config --global user.name <bot> && git config --global user.email <bot-id>+<bot>@users.noreply.github.com
 ```
 
 Per project, as its repo needs (versions from `go.mod`, CI workflows, compose files):

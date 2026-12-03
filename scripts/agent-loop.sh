@@ -23,6 +23,14 @@ flock -n 9 || exit 0
 
 log() { echo "$(date -u +%FT%TZ) $*"; }
 
+# The machine should act as a separate bot account (docs/issue-agent.md): GitHub never notifies you about your own
+# activity, so with the owner's account plans, questions and PRs arrive silently. Works either way; warn once.
+me=$(gh api user --jq .login 2>/dev/null || true)
+if [ "$me" = "$OWNER" ] && [ ! -f "$STATE/warned-owner-account" ]; then
+  log "warning: gh is logged in as the owner ($OWNER), not a bot account: you won't get notifications (docs/issue-agent.md)"
+  touch "$STATE/warned-owner-account"
+fi
+
 # label <repo> <n> <add> [remove...]
 label() {
   local r=$1 n=$2 add=$3; shift 3
