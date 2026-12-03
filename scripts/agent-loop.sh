@@ -170,9 +170,14 @@ fi
 git -C "$wt" checkout -q -f -B "$branch" "$start"
 before=$(git -C "$wt" rev-parse HEAD)
 git -C "$wt" clean -q -ffdx -e node_modules
-for f in AGENTS.md CLAUDE.md GEMINI.md .env .env.development.local; do
+for f in AGENTS.md CLAUDE.md GEMINI.md; do
   if [ -f "$src/$f" ]; then cp "$src/$f" "$wt/$f"; fi
 done
+# Git-ignored env files from the main checkout, also in subdirs (monorepos: backend/.env), keeping their paths.
+(cd "$src" && find . -maxdepth 3 -name node_modules -prune -o -type f -name '.env*' ! -name '*.example' -print) |
+  while read -r f; do
+    if git -C "$src" check-ignore -q "$f"; then mkdir -p "$wt/$(dirname "$f")"; cp "$src/$f" "$wt/$f"; fi
+  done
 rm -f "$result" "$preview"
 
 # JS deps: install only when the lockfile changed since the last install. Checks the repo root and its first-level
