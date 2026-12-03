@@ -1,0 +1,11 @@
+[Unit]
+Description=Issue agent runner (one tick)
+
+[Service]
+Type=oneshot
+# user units don't read ~/.profile
+Environment=PATH=%h/.local/bin:/usr/local/go/bin:%h/go/bin:/usr/local/bin:/usr/bin:/bin
+# ~/.local/bin/agent-loop links to scripts/agent-loop.sh (bootstrap.sh)
+ExecStart=%h/.local/bin/agent-loop
+# job timeout is 60 min inside the script; leave room for clone/push/PR
+TimeoutStartSec=75min

@@ -1,0 +1,36 @@
+# Agent machine as a container (docs/container.md). Never run this and a VM timer against the same repos.
+# Settings: docker/.env (git-ignored; copy docker/env.example).
+name: agent-developer
+services:
+  runner:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      AGENT_REPO: ${AGENT_REPO:?set AGENT_REPO in docker/.env}
+      AGENT_CONFIG_REPO: ${AGENT_CONFIG_REPO:?set AGENT_CONFIG_REPO in docker/.env}
+      AGENT_HOME: ${AGENT_HOME:-/home/agent/agent-developer}
+      AGENT_GOGC: ""      # empty = Go defaults (an e2-micro needs GOGC=20 -p=1)
+      AGENT_GOFLAGS: ""
+    volumes:
+      - home:/home/agent  # logins, agy/claude, repos, config, worktrees, Go + node caches
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    # Same shared Postgres as on a VM (services/postgres). Roles + databases per project: pg.sh up (entrypoint).
+    image: postgis/postgis:18-3.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  home: {}
+  pgdata: {}

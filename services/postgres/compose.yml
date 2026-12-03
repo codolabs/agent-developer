@@ -1,0 +1,25 @@
+# One Postgres for every project on the agent machine: no per-project database containers.
+# PostGIS image so projects needing it work too. Loopback only. Not restarted on boot (1 GB VM): scripts/pg.sh up when needed.
+# Each project in projects.conf gets its own database + role (user = password = name; dev only), made by scripts/pg.sh.
+name: shared-postgres
+services:
+  postgres:
+    image: postgis/postgis:18-3.6-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # postgres 18 keeps data under /var/lib/postgresql/18/docker; mount the parent.
+      - data:/var/lib/postgresql
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40"]
+    healthcheck:
+      # TCP, not the socket: during first-run init (PostGIS setup) a temporary server listens on the socket only,
+      # then restarts; checking the socket reports ready too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  data: {}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Poll GitHub for agent issues
+
+[Timer]
+OnBootSec=2min
+# counts from when the last tick finished: one job at a time, no pile-up
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+**/.claude/settings.local.json
+
+# AI agent files: local only, never commit (tracked files unaffected)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.claude/
+.gemini/
+.codex/
+.cursor/
+.agents/
+.windsurf/
+.aider*
