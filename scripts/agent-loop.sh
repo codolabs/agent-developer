@@ -164,7 +164,7 @@ if git -C "$src" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null 
 FOLLOW-UP RUN: branch $branch already has your earlier commits${oldpr:+ (open PR #$oldpr)}. Apply the owner's newest
 feedback: issue comments${oldpr:+, PR comments (gh pr view $oldpr -R $repo --comments) and inline review comments
 (gh api repos/$repo/pulls/$oldpr/comments)}. Keep what is
-done; don't redo it. Don't repeat one-time PR steps already on the branch (e.g. a version bump). In the result file,
+done; don't redo it. Don't repeat one-time PR steps already on the branch. In the result file,
 describe only what this run changed."
 else
   start="origin/$defbranch"
@@ -222,7 +222,10 @@ implement the newest plan, adjusted by any later owner comments.$followup
 3. Commit your changes on this branch (conventional commit messages). Do NOT push, do NOT open a PR, do NOT comment on
    GitHub: the runner does all of that.
 4. Write the file $result:
-   - done:     first line 'done', then a short PR description (what changed, how it was tested).
+   - done:     first line 'done', then a short PR description (what changed, how it was tested). If the repo
+     releases by PR label (release:patch / release:minor, see its AGENTS.md), put 'release: patch' (fix),
+     'release: minor' (feature) or 'release: none' (no deploy: docs, tests, CI only) on line 2 instead of editing a
+     version file; the runner labels the PR.
    - question: if you cannot proceed without the owner's answer, first line 'question', then the question(s). Commit
      any useful partial work first.
    - report:   if the task only asks to scan, check, audit or review (no code change asked), change nothing and commit
@@ -267,6 +270,12 @@ set -e
 
 status=$(head -1 "$result" 2>/dev/null || true)
 body=$(tail -n +2 "$result" 2>/dev/null || true)
+# Optional line 2 of a 'done' result: release kind, turned into a PR label (repos that release by label).
+release=""
+if [[ $(sed -n 2p "$result" 2>/dev/null) =~ ^release:\ *(patch|minor|none)\ *$ ]]; then
+  release=${BASH_REMATCH[1]}
+  body=$(tail -n +3 "$result")
+fi
 # Only this run's commits: on a follow-up the branch already has earlier ones.
 commits=$(git -C "$wt" rev-list --count "$before..HEAD")
 log "agent $phase rc=$rc status=${status:-none} commits=$commits"
@@ -338,6 +347,11 @@ ${body:-_(agent wrote no description)_}
 $previewmd
 
 <!-- agent:pr engine=$engine model=$model -->")
+    # Label only a new PR: on follow-ups the owner may have changed it. Separate call so a repo without the label
+    # still gets its PR.
+    case $release in
+      patch | minor) gh pr edit "$pr" --add-label "release:$release" >/dev/null 2>&1 || log "no label release:$release in $repo" ;;
+    esac
   else
     # Follow-up on the existing PR: say what this run changed (plus its preview).
     gh pr comment "$pr" --body "<!-- agent:update engine=$engine model=$model -->
