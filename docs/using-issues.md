@@ -79,7 +79,7 @@ Comment **`/agent <what to change>`** from your account, either:
 
 Within a minute the comment gets a reaction: 👀 = queued, 😕 = ignored (issue closed, not opened by you, or not an agent
 PR). The agent continues on the same branch, reads the issue, the PR comments and the inline review comments, and posts
-an **Updated** comment on the PR. It does not bump the version again.
+an **Updated** comment on the PR. It does not touch the PR's release label.
 
 `/agent` inside a review body ("Request changes") or inside an inline code comment does **not** start a run. Tip: leave
 inline comments, then post one normal PR comment `/agent see the review comments`.
@@ -96,9 +96,22 @@ If the issue asks for a change ("make them consistent"), the agent changes code 
 
 ## 6. Merge and deploy
 
-Each repo's own release rule applies (its `AGENTS.md`, e.g. "bump `version` in every PR that should ship"); the
-agent follows it in its PR. Whether merging deploys is up to that repo's CI. Keep a short per-repo deploy summary for
-yourself in your config repo (e.g. `notes/projects.md`).
+Each repo's own release rule applies (its `AGENTS.md`); the agent follows it in its PR. Whether merging deploys is up
+to that repo's CI. Keep a short per-repo deploy summary for yourself in your config repo (e.g. `notes/projects.md`).
+
+**Release by label (recommended).** Don't let PRs bump a version file: two agent PRs open at once both bump from the
+same `main` to the same number, the first merge deploys and tags it, and the second is skipped as "already released".
+A PR can't know which PR merges first, so pick the number after the merge:
+
+- The PR only says *whether* it ships: label `release:patch` or `release:minor` (no label = merge without deploy). The
+  agent writes `release: patch|minor|none` on line 2 of its result file and the runner adds the label to the new PR;
+  change it while reviewing if you disagree. Follow-up runs leave the label alone.
+- The deploy workflow (serialized with `concurrency`) takes the newest version tag, bumps it by the biggest label among
+  all PRs merged since that tag, deploys, and tags the result. Counting every PR since the tag keeps a release whose
+  run was cancelled or failed. The tag is the source of truth; pass it to the build (e.g. `APP_VERSION`).
+- A direct push to `main` has no PR and no label: release it with a manual run (`gh workflow run deploy -f bump=patch`).
+- Create the two labels in each repo (`gh label create release:patch`, `gh label create release:minor`); if they're
+  missing the runner still opens the PR, unlabeled.
 
 Merging the PR closes the issue (`Closes #n`).
 

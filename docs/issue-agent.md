@@ -12,12 +12,16 @@ plain comments don't requeue yet (stage 5).
 
 Follow-up (built): comment `/agent <feedback>` (owner only) on the open issue or as a top-level comment on its agent PR (not in a PR review body or inline review comment). The runner requeues
 the issue (reaction 👀 = queued, 😕 = ignored: closed issue, not the owner's, or not an agent PR), continues on the
-same branch with a follow-up prompt (issue + PR + inline review comments, no second version bump) and posts an
+same branch with a follow-up prompt (issue + PR + inline review comments, PR labels left alone) and posts an
 "Updated" comment on the PR. Re-adding `agent:quick` by hand still works.
 
 Report (built): for a scan/audit issue that asks for no code change, the agent writes `report` + numbered findings in
 the result file; the runner posts them as an issue comment (`<!-- agent:report -->`), sets `agent:review`, opens no PR.
 The owner picks fixes with `/agent fix 1 and 3`; `/agent` comments take priority over the issue text in every run.
+
+Release label (built): a `done` result may carry `release: patch|minor|none` on line 2; the runner adds `release:patch`
+or `release:minor` to the new PR (not on follow-ups) for repos whose deploy picks the version from labels, so concurrent
+agent PRs never bump a version file to the same number. See `using-issues.md` §6.
 
 Stages (each tested before the next): 1 `agent:quick` → PR, run by hand · 2 timer on · 3 plan phase (`agent`, `/go`) ·
 4 review phase (fix on PR review) · 5 auto re-queue on owner replies.
