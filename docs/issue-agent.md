@@ -19,8 +19,8 @@ Report (built): for a scan/audit issue that asks for no code change, the agent w
 the result file; the runner posts them as an issue comment (`<!-- agent:report -->`), sets `agent:review`, opens no PR.
 The owner picks fixes with `/agent fix 1 and 3`; `/agent` comments take priority over the issue text in every run.
 
-Release label (built): a `done` result may carry `release: patch|minor|none` on line 2; the runner adds `release:patch`
-or `release:minor` to the new PR (not on follow-ups) for repos whose deploy picks the version from labels, so concurrent
+Release label (built): a `done` result may carry `release: patch|minor|none` on line 2; the runner adds `release:patch`,
+`release:minor` or `release:none` to the new PR (not on follow-ups) for repos whose deploy picks the version from labels, so concurrent
 agent PRs never bump a version file to the same number. See `using-issues.md` §6.
 
 Stages (each tested before the next): 1 `agent:quick` → PR, run by hand · 2 timer on · 3 plan phase (`agent`, `/go`) ·

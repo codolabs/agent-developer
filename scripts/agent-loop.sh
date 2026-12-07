@@ -223,7 +223,7 @@ implement the newest plan, adjusted by any later owner comments.$followup
    GitHub: the runner does all of that.
 4. Write the file $result:
    - done:     first line 'done', then a short PR description (what changed, how it was tested). If the repo
-     releases by PR label (release:patch / release:minor, see its AGENTS.md), put 'release: patch' (fix),
+     releases by PR label (release:patch / release:minor / release:none, see its AGENTS.md), put 'release: patch' (fix),
      'release: minor' (feature) or 'release: none' (no deploy: docs, tests, CI only) on line 2 instead of editing a
      version file; the runner labels the PR.
    - question: if you cannot proceed without the owner's answer, first line 'question', then the question(s). Commit
@@ -350,7 +350,7 @@ $previewmd
     # Label only a new PR: on follow-ups the owner may have changed it. Separate call so a repo without the label
     # still gets its PR.
     case $release in
-      patch | minor) gh pr edit "$pr" --add-label "release:$release" >/dev/null 2>&1 || log "no label release:$release in $repo" ;;
+      patch | minor | none) gh pr edit "$pr" --add-label "release:$release" >/dev/null 2>&1 || log "no label release:$release in $repo" ;;
     esac
   else
     # Follow-up on the existing PR: say what this run changed (plus its preview).

@@ -103,15 +103,17 @@ to that repo's CI. Keep a short per-repo deploy summary for yourself in your con
 same `main` to the same number, the first merge deploys and tags it, and the second is skipped as "already released".
 A PR can't know which PR merges first, so pick the number after the merge:
 
-- The PR only says *whether* it ships: label `release:patch` or `release:minor` (no label = merge without deploy). The
-  agent writes `release: patch|minor|none` on line 2 of its result file and the runner adds the label to the new PR;
-  change it while reviewing if you disagree. Follow-up runs leave the label alone.
-- The deploy workflow (serialized with `concurrency`) takes the newest version tag, bumps it by the biggest label among
-  all PRs merged since that tag, deploys, and tags the result. Counting every PR since the tag keeps a release whose
+- Every merge ships a patch by default; the PR label only changes that: `release:minor` (feature) or `release:none`
+  (merge without deploy; `release:patch` = same as no label). The agent writes `release: patch|minor|none` on line 2
+  of its result file and the runner adds the matching label to the new PR; change it while reviewing if you disagree.
+  Follow-up runs leave the label alone.
+- The deploy workflow (serialized with `concurrency`) takes the newest version tag, bumps it by the biggest kind among
+  all changes since that tag (minor > patch > none), deploys, and tags the result. Counting every PR since the tag keeps a release whose
   run was cancelled or failed. The tag is the source of truth; pass it to the build (e.g. `APP_VERSION`).
-- A direct push to `main` has no PR and no label: release it with a manual run (`gh workflow run deploy -f bump=patch`).
-- Create the two labels in each repo (`gh label create release:patch`, `gh label create release:minor`); if they're
-  missing the runner still opens the PR, unlabeled.
+- A direct push to `main` ships as a patch too; `[skip ci]` in its commit message holds it. Manual run:
+  `gh workflow run deploy -f bump=patch|minor`.
+- Create the labels in each repo (`release:patch`, `release:minor`, `release:none`); if one is missing the runner still
+  opens the PR, unlabeled, and a missing `release:none` then means it deploys.
 
 Merging the PR closes the issue (`Closes #n`).
 
