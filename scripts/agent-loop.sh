@@ -350,7 +350,9 @@ $previewmd
     # Label only a new PR: on follow-ups the owner may have changed it. Separate call so a repo without the label
     # still gets its PR.
     case $release in
-      patch | minor | none) gh pr edit "$pr" --add-label "release:$release" >/dev/null 2>&1 || log "no label release:$release in $repo" ;;
+      # REST, not `gh pr edit`: old gh (2.23 on Debian) fails there on the retired Projects (classic) field.
+      patch | minor | none) gh api -X POST "repos/$repo/issues/${pr##*/}/labels" -f "labels[]=release:$release" >/dev/null 2>&1 ||
+        log "could not add label release:$release to $pr" ;;
     esac
   else
     # Follow-up on the existing PR: say what this run changed (plus its preview).
